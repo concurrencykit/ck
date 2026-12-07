@@ -519,6 +519,17 @@ ck_rhs_map_bound_set(struct ck_rhs_map *m,
 	return;
 }
 
+/*
+ * Writers that move entries only know the home slot (h & mask), not the full
+ * hash, so readers and writers must both index generation by the home slot.
+ */
+static inline unsigned int *
+ck_rhs_generation(struct ck_rhs_map *m, unsigned long h)
+{
+
+	return &m->generation[(h & m->mask) & CK_RHS_G_MASK];
+}
+
 static inline unsigned int
 ck_rhs_map_bound_get(struct ck_rhs_map *m, unsigned long h)
 {
@@ -1024,7 +1035,7 @@ restart:
 		h =  ck_rhs_get_first_offset(map, slot, n_probes);
 		ck_rhs_map_bound_set(map, h, n_probes);
 		ck_pr_store_ptr(ck_rhs_entry_addr(map, slot), insert);
-		ck_pr_inc_uint(&map->generation[h & CK_RHS_G_MASK]);
+		ck_pr_inc_uint(ck_rhs_generation(map, h));
 		ck_pr_fence_atomic_store();
 		ck_rhs_set_probes(map, slot, n_probes);
 		desc->in_rh = 0;
@@ -1037,7 +1048,7 @@ restart:
 		h = ck_rhs_get_first_offset(map, orig_slot,
 		    desc->probes);
 		ck_rhs_add_wanted(hs, orig_slot, prev, h);
-		ck_pr_inc_uint(&map->generation[h & CK_RHS_G_MASK]);
+		ck_pr_inc_uint(ck_rhs_generation(map, h));
 		ck_pr_fence_atomic_store();
 		orig_slot = prev;
 		desc->in_rh = false;
@@ -1086,7 +1097,7 @@ ck_rhs_do_backward_shift_delete(struct ck_rhs *hs, long slot)
 		h = ck_rhs_remove_wanted(hs, offset, slot);
 		ck_pr_store_ptr(ck_rhs_entry_addr(map, slot),
 		    ck_rhs_entry(map, offset));
-		ck_pr_inc_uint(&map->generation[h & CK_RHS_G_MASK]);
+		ck_pr_inc_uint(ck_rhs_generation(map, h));
 		ck_pr_fence_atomic_store();
 		if (wanted_probes < CK_RHS_WORD_MAX) {
 			struct ck_rhs_entry_desc *hdesc = ck_rhs_desc(map, h);
@@ -1173,7 +1184,7 @@ restart:
 		if (CK_CC_UNLIKELY(ret != 0))
 			return false;
 		ck_pr_store_ptr(ck_rhs_entry_addr(map, first), insert);
-		ck_pr_inc_uint(&map->generation[h & CK_RHS_G_MASK]);
+		ck_pr_inc_uint(ck_rhs_generation(map, h));
 		ck_pr_fence_atomic_store();
 		desc2->probes = n_probes;
 		ck_rhs_add_wanted(hs, first, -1, h);
@@ -1280,7 +1291,7 @@ restart:
 		 */
 		ck_rhs_add_wanted(hs, first, -1, h);
 		if (object != NULL) {
-			ck_pr_inc_uint(&map->generation[h & CK_RHS_G_MASK]);
+			ck_pr_inc_uint(ck_rhs_generation(map, h));
 			ck_pr_fence_atomic_store();
 			ck_rhs_do_backward_shift_delete(hs, slot);
 		}
@@ -1358,7 +1369,7 @@ restart:
 		 */
 		ck_rhs_add_wanted(hs, first, -1, h);
 		if (object != NULL) {
-			ck_pr_inc_uint(&map->generation[h & CK_RHS_G_MASK]);
+			ck_pr_inc_uint(ck_rhs_generation(map, h));
 			ck_pr_fence_atomic_store();
 			ck_rhs_do_backward_shift_delete(hs, slot);
 		}
@@ -1472,7 +1483,7 @@ ck_rhs_get(struct ck_rhs *hs,
 
 	do {
 		map = ck_pr_load_ptr(&hs->map);
-		generation = &map->generation[h & CK_RHS_G_MASK];
+		generation = ck_rhs_generation(map, h);
 		g = ck_pr_load_uint(generation);
 		probe  = ck_rhs_map_bound_get(map, h);
 		ck_pr_fence_load();
