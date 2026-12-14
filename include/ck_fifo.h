@@ -403,8 +403,13 @@ ck_fifo_mpmc_dequeue(struct ck_fifo_mpmc *fifo,
 			if (next.pointer == NULL)
 				continue;
 
-			/* Save value before commit. */
+			/*
+			 * Save value before commit. The load must complete
+			 * before the head CAS, otherwise a consumer that
+			 * re-uses this entry may overwrite the value first.
+			 */
 			*(void **)value = ck_pr_load_ptr(&next.pointer->value);
+			ck_pr_fence_load_atomic();
 
 			/* Forward the head pointer to the next entry. */
 			update.generation = head.generation + 1;
@@ -458,8 +463,13 @@ ck_fifo_mpmc_trydequeue(struct ck_fifo_mpmc *fifo,
 		if (next.pointer == NULL)
 			return false;
 
-		/* Save value before commit. */
+		/*
+		 * Save value before commit. The load must complete
+		 * before the head CAS, otherwise a consumer that
+		 * re-uses this entry may overwrite the value first.
+		 */
 		*(void **)value = ck_pr_load_ptr(&next.pointer->value);
+		ck_pr_fence_load_atomic();
 
 		/* Forward the head pointer to the next entry. */
 		update.generation = head.generation + 1;
