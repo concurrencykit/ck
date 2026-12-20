@@ -65,10 +65,10 @@ ck_pr_stall(void)
 		I;					\
 	}
 
-CK_PR_FENCE(atomic, CK_DMB_ST)
-CK_PR_FENCE(atomic_store, CK_DMB_ST)
+CK_PR_FENCE(atomic, CK_DMB_SY)
+CK_PR_FENCE(atomic_store, CK_DMB_SY)
 CK_PR_FENCE(atomic_load, CK_DMB_SY)
-CK_PR_FENCE(store_atomic, CK_DMB_ST)
+CK_PR_FENCE(store_atomic, CK_DMB_SY)
 CK_PR_FENCE(load_atomic, CK_DMB_SY)
 CK_PR_FENCE(store, CK_DMB_ST)
 CK_PR_FENCE(store_load, CK_DMB_SY)
