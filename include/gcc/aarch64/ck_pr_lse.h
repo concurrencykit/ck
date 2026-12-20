@@ -54,7 +54,7 @@ ck_pr_cas_64_2_value(uint64_t target[2], uint64_t compare[2], uint64_t set[2], u
         value[0] = x0;
         value[1] = x1;
 
-        return (!!tmp1);
+        return (!tmp1);
 }
 
 CK_CC_INLINE static bool
@@ -82,7 +82,7 @@ ck_pr_cas_64_2(uint64_t target[2], uint64_t compare[2], uint64_t set[2])
                              : "r" (x2), "r" (x3), "r" (target), "r" (compare[0]), "r" (compare[1])
                              : "memory");
 
-        return (!!x0);
+        return (!x0);
 }
 CK_CC_INLINE static bool
 ck_pr_cas_ptr_2(void *target, void *compare, void *set)
