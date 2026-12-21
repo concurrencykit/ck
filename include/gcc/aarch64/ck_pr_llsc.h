@@ -49,7 +49,10 @@ ck_pr_cas_64_2_value(uint64_t target[2], uint64_t compare[2], uint64_t set[2], u
                              "stxp %w0, %7, %8, [%4]\n"
                              "cbnz %w0, 1b\n"
                              "mov %w0, #1\n"
-                             "2:"
+                             "b 3f\n"
+                             "2:\n"
+                             "clrex\n"
+                             "3:"
                              : "=&r" (tmp1), "=&r" (tmp2), "=&r" (value[0]), "=&r" (value[1])
                              : "r" (target), "r" (compare[0]), "r" (compare[1]), "r" (set[0]), "r" (set[1])
                              : "cc", "memory");
@@ -81,7 +84,10 @@ ck_pr_cas_64_2(uint64_t target[2], uint64_t compare[2], uint64_t set[2])
                              "stxp %w0, %5, %6, [%2]\n"
                              "cbnz %w0, 1b\n"
                              "mov %w0, #1\n"
-                             "2:"
+                             "b 3f\n"
+                             "2:\n"
+                             "clrex\n"
+                             "3:"
                              : "=&r" (tmp1), "=&r" (tmp2)
                              : "r" (target), "r" (compare[0]), "r" (compare[1]), "r" (set[0]), "r" (set[1])
                              : "cc", "memory");
@@ -109,7 +115,10 @@ ck_pr_cas_ptr_2(void *target, void *compare, void *set)
                                      "b.ne 2f\n"			\
                                      "stxr" W " %w1, %" R "3, [%2]\n"	\
                                      "cbnz %w1, 1b\n"			\
-                                     "2:"				\
+                                     "b 3f\n"				\
+                                     "2:\n"				\
+                                     "clrex\n"				\
+                                     "3:"				\
                     : "=&r" (previous),					\
                     "=&r" (tmp)						\
                     : "r"   (target),					\
@@ -131,7 +140,10 @@ ck_pr_cas_ptr_2(void *target, void *compare, void *set)
                                      "b.ne 2f\n"			\
                                      "stxr" W " %w1, %" R "3, [%2]\n"	\
                                      "cbnz %w1, 1b\n"			\
-                                     "2:"				\
+                                     "b 3f\n"				\
+                                     "2:\n"				\
+                                     "clrex\n"				\
+                                     "3:"				\
                     : "=&r" (previous),					\
                     "=&r" (tmp)						\
                     : "r"   (target),					\
